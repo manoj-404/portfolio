@@ -13,7 +13,7 @@ function escapeHtml(str = '') {
 let cachedTransporter = null;
 
 function getTransporter() {
-  if (!config.smtpUser || !config.smtpPass) return null;
+  if (config.nodeEnv === 'test' || !config.smtpUser || !config.smtpPass) return null;
   if (!cachedTransporter) {
     cachedTransporter = nodemailer.createTransport({
       host: config.smtpHost,
