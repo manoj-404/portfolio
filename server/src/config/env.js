@@ -21,5 +21,11 @@ export const config = Object.freeze({
   clientOrigin: process.env.CLIENT_ORIGIN || 'http://localhost:5173',
   supabaseUrl: process.env.SUPABASE_URL || '',
   supabaseServiceRoleKey: process.env.SUPABASE_SERVICE_ROLE_KEY || '',
+  smtpHost: process.env.SMTP_HOST || 'smtp.gmail.com',
+  smtpPort: parseInt(process.env.SMTP_PORT || '587', 10),
+  smtpSecure: process.env.SMTP_SECURE === 'true',
+  smtpUser: process.env.SMTP_USER || '',
+  smtpPass: process.env.SMTP_PASS || '',
+  smtpTo: process.env.SMTP_TO || process.env.SMTP_USER || 'sidzerax@gmail.com',
 });
 

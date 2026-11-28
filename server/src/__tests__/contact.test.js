@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import express from 'express';
 import request from 'supertest';
 import rateLimit from 'express-rate-limit';
@@ -30,7 +30,7 @@ function mockDb(overrides = {}) {
 // ---------------------------------------------------------------------------
 // Test app factory (fresh limiter per call so rate-limit tests are isolated)
 // ---------------------------------------------------------------------------
-function makeApp(db, { freshLimiter = false } = {}) {
+function makeApp(db, { freshLimiter = false, mailer } = {}) {
   const app = express();
   app.use(express.json({ limit: '10kb' }));
 
@@ -53,7 +53,7 @@ function makeApp(db, { freshLimiter = false } = {}) {
 
   const router = express.Router();
   router.get('/health', health);
-  router.post('/contact', limiter, validateContact, createContact(db));
+  router.post('/contact', limiter, validateContact, createContact(db, mailer));
 
   app.use('/api', router);
   app.use(notFound);
@@ -204,6 +204,25 @@ describe('Rate limiting', () => {
     const res = await request(app).post('/api/contact').send(validPayload);
     expect(res.status).toBe(429);
     expect(res.body.error).toMatch(/too many requests/i);
+  });
+});
+
+describe('POST /api/contact — SMTP email notification', () => {
+  it('calls mailer with sanitized payload on valid submission', async () => {
+    const mailer = vi.fn().mockResolvedValue({ skipped: false, messageId: 'smtp-123' });
+    const app = makeApp(mockDb(), { mailer });
+    const res = await request(app).post('/api/contact').send(validPayload);
+    expect(res.status).toBe(201);
+    expect(mailer).toHaveBeenCalledTimes(1);
+    expect(mailer).toHaveBeenCalledWith(validPayload);
+  });
+
+  it('still returns 201 if SMTP mailer throws after DB save', async () => {
+    const mailer = vi.fn().mockRejectedValue(new Error('SMTP connection timeout'));
+    const app = makeApp(mockDb(), { mailer });
+    const res = await request(app).post('/api/contact').send(validPayload);
+    expect(res.status).toBe(201);
+    expect(res.body.id).toBe('test-uuid');
   });
 });
 
